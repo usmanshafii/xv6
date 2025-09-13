@@ -3,6 +3,7 @@
 #include "kernel/types.h"
 #include "user/user.h"
 #include "kernel/fcntl.h"
+#include "kernel/stat.h"
 
 // Parsed command representation
 #define EXEC  1
@@ -12,6 +13,132 @@
 #define BACK  5
 
 #define MAXARGS 10
+#define MAX_HISTORY 20
+#define MAX_CMD_LEN 100
+
+// Command history buffer
+char history[MAX_HISTORY][MAX_CMD_LEN];
+int hist_count = 0;   // number of stored commands
+int hist_index = 0;   // next write slot in circular buffer
+int hist_pos = -1;    // browsing index while navigating history
+// --------------------------------------------- //
+
+//string copy
+static void
+safe_copy(char *dst, const char *src, int n) {
+  int i;
+  if(n <= 0) return;
+  for(i = 0; i < n-1 && src[i]; i++)
+    dst[i] = src[i];
+  dst[i] = 0;
+}
+
+// when commmand history is used, clear whole line then print prompt + buffer.
+
+static void
+redraw_with_clear(char *buf, int nbuf) {
+  int k;
+  // Return to beginning of line
+  printf("\r");
+  // Print prompt and then nbuf spaces to clear previous content
+  printf("$ ");
+  for (k = 0; k < nbuf; k++) printf(" ");
+  // Return again and print prompt + actual buffer
+  printf("\r$ %s", buf);
+}
+
+//< for previous cmd, > for next cmd. only saves in history when enter is pressed
+int
+getcmd(char *buf, int nbuf)
+{
+  int i = 0;
+  char c;
+
+  write(2, "$ ", 2);
+  memset(buf, 0, nbuf);
+
+  while (i + 1 < nbuf) {
+    if (read(0, &c, 1) < 1)
+      return -1;
+
+    // ENTER key
+    if (c == '\n' || c == '\r') {
+      buf[i] = '\0';
+      printf("\n");
+
+      // Save non-empty command into history
+      if (i > 0) {
+        safe_copy(history[hist_index], buf, MAX_CMD_LEN);
+        hist_index = (hist_index + 1) % MAX_HISTORY;
+        if (hist_count < MAX_HISTORY) hist_count++;
+      }
+      hist_pos = -1;  // reset browsing
+      return 0;
+    }
+
+    // BACKSPACE
+    if (c == 0x08 || c == 0x7f) {
+      if (i > 0) {
+        i--;
+        buf[i] = '\0';
+        // erase one char visually
+        printf("\b \b");
+      }
+      continue;
+    }
+
+    // HISTORY BACK ('<')
+    if (c == '<') {
+      // Erase kernel-echoed '<' so it doesn't stay on screen
+      printf("\b \b");
+
+      if (hist_count > 0) {
+        if (hist_pos == -1)
+          hist_pos = (hist_index - 1 + MAX_HISTORY) % MAX_HISTORY;
+        else
+          hist_pos = (hist_pos - 1 + MAX_HISTORY) % MAX_HISTORY;
+
+        safe_copy(buf, history[hist_pos], nbuf);
+        i = strlen(buf);
+        redraw_with_clear(buf, nbuf);
+      }
+      continue;
+    }
+
+    // HISTORY FORWARD ('>')
+    if (c == '>') {
+      // Erase kernel-echoed '>' so it doesn't stay on screen
+      printf("\b \b");
+
+      if (hist_count > 0 && hist_pos != -1) {
+        int next = (hist_pos + 1) % MAX_HISTORY;
+        if (next == hist_index) {
+          // back to empty line
+          buf[0] = '\0';
+          i = 0;
+          hist_pos = -1;
+          redraw_with_clear(buf, nbuf);
+        } else {
+          hist_pos = next;
+          safe_copy(buf, history[hist_pos], nbuf);
+          i = strlen(buf);
+          redraw_with_clear(buf, nbuf);
+        }
+      }
+      continue;
+    }
+
+    // Normal character: append and echo
+    buf[i++] = c;
+    printf("%c", c);
+  }
+
+  buf[i] = '\0';
+  return 0;
+}
+
+
+
 
 struct cmd {
   int type;
@@ -131,16 +258,6 @@ runcmd(struct cmd *cmd)
   exit(0);
 }
 
-int
-getcmd(char *buf, int nbuf)
-{
-  write(2, "$ ", 2);
-  memset(buf, 0, nbuf);
-  gets(buf, nbuf);
-  if(buf[0] == 0) // EOF
-    return -1;
-  return 0;
-}
 
 int
 main(void)
