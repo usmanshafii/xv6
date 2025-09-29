@@ -113,6 +113,12 @@ extern uint64 sys_pgpte(void);
 extern uint64 sys_kpgtbl(void);
 #endif
 
+//syscall modifications
+extern uint64 sys_getcycle(void);
+extern uint64 sys_gettime(void);
+extern uint64 sys_getinstret(void);
+
+
 // An array mapping syscall numbers from syscall.h
 // to the function that handles the system call.
 static uint64 (*syscalls[])(void) = {
@@ -137,6 +143,9 @@ static uint64 (*syscalls[])(void) = {
 [SYS_link]    sys_link,
 [SYS_mkdir]   sys_mkdir,
 [SYS_close]   sys_close,
+[SYS_getcycle]   sys_getcycle,
+[SYS_gettime]    sys_gettime,
+[SYS_getinstret] sys_getinstret,
 #ifdef LAB_NET
 [SYS_bind] sys_bind,
 [SYS_unbind] sys_unbind,

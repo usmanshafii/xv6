@@ -21,10 +21,10 @@
 #define SYS_mkdir  20
 #define SYS_close  21
 
-// System calls for labs
-#define SYS_trace     22
-#define SYS_sysinfo   23
-#define SYS_sigalarm  24
+#define SYS_getcycle 22
+#define SYS_gettime 23
+#define SYS_getinstret 24
+
 #define SYS_sigreturn 25
 #define SYS_symlink   26
 #define SYS_mmap      27
@@ -35,3 +35,4 @@
 #define SYS_recv      32
 #define SYS_pgpte     33
 #define SYS_kpgtbl    34
+

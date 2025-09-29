@@ -4,6 +4,8 @@
 #include "riscv.h"
 #include "defs.h"
 
+
+
 void main();
 void timerinit();
 
@@ -40,9 +42,13 @@ start()
   // ask for clock interrupts.
   timerinit();
 
+  //enable rcycle,minstret, time bits in mcounter
+  enable_counters();
+
   // keep each CPU's hartid in its tp register, for cpuid().
   int id = r_mhartid();
   w_tp(id);
+ 
 
   // switch to supervisor mode and jump to main().
   asm volatile("mret");

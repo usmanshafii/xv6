@@ -59,3 +59,9 @@ int statistics(void*, int);
 // umalloc.c
 void* malloc(uint);
 void free(void*);
+
+
+// modifications
+int getcycle(void);
+int gettime(void);
+int getinstret(void);

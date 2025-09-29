@@ -5,6 +5,7 @@
 #include "memlayout.h"
 #include "spinlock.h"
 #include "proc.h"
+#include "kernel/printf.h"
 
 uint64
 sys_exit(void)
@@ -123,3 +124,30 @@ sys_uptime(void)
   release(&tickslock);
   return xticks;
 }
+
+
+//syscalls modification
+uint64
+sys_getcycle(void)
+{
+  uint64 x;
+  asm volatile("rdcycle %0" : "=r"(x));
+  return x;
+}
+
+uint64
+sys_gettime(void)
+{
+  uint64 x;
+  asm volatile("rdtime %0" : "=r"(x));
+  return x;
+}
+
+uint64
+sys_getinstret(void)
+{
+  uint64 x;
+  asm volatile("rdinstret %0" : "=r"(x));
+  return x;
+}
+
